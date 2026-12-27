@@ -300,13 +300,16 @@ elif page == "Leaderboard":
     hero("LIVE RESULTS", "The leaderboard.", "Teams are ranked by average score across submitted judges. Ties are resolved by total points, then team name.")
     if len(board):
         display = board[["team_name","project_title","judges_scored","average_score","total_points"]].copy()
-        display.insert(0,"Rank",range(1,len(display)+1))
+        display.insert(0,"Rank",[str(i) if n else "—" for i,n in enumerate(board.judges_scored,1)])
         display.columns=["Rank","Team","Project","Judges","Average / 10","Total points"]
         st.dataframe(display,use_container_width=True,hide_index=True)
         top = board.iloc[0]
-        st.markdown(f"""<div class="panel"><div class="eyebrow">CURRENT FRONT-RUNNER</div>
-        <div style="font-family:Space Grotesk;font-size:28px;font-weight:700;margin-top:6px">🏆 {top.team_name}</div>
-        <div class="small-muted">{top.project_title} · {top.average_score}/10 average</div></div>""",unsafe_allow_html=True)
+        if top.judges_scored > 0:
+            st.markdown(f"""<div class="panel"><div class="eyebrow">CURRENT FRONT-RUNNER</div>
+            <div style="font-family:Space Grotesk;font-size:28px;font-weight:700;margin-top:6px">🏆 {top.team_name}</div>
+            <div class="small-muted">{top.project_title} · {top.average_score}/10 average</div></div>""",unsafe_allow_html=True)
+        else:
+            empty_state("A front-runner appears after the first evaluation.")
     else: empty_state("Rankings appear after the first evaluation is submitted.")
 
 elif page == "Analytics":
@@ -363,7 +366,8 @@ elif page == "Data & Reports":
                              ("Arctic Innovators","Glacier AI","Aarav, Meera, Kabir","arctic@example.com"))
                 conn.execute("INSERT OR IGNORE INTO teams(team_name,project_title,member_names,contact) VALUES(?,?,?,?)",
                              ("Polar Coders","FrostGuard","Diya, Rohan, Sana","polar@example.com"))
-                conn.execute("INSERT INTO judges(judge_name,organisation) VALUES(?,?)",("Dr. Sample Judge","Demo University"))
+                if not conn.execute("SELECT 1 FROM judges WHERE judge_name=?",("Dr. Sample Judge",)).fetchone():
+                    conn.execute("INSERT INTO judges(judge_name,organisation) VALUES(?,?)",("Dr. Sample Judge","Demo University"))
                 conn.commit()
                 t=conn.execute("SELECT team_id FROM teams WHERE team_name='Arctic Innovators'").fetchone()[0]
                 t2=conn.execute("SELECT team_id FROM teams WHERE team_name='Polar Coders'").fetchone()[0]
